@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>wcager Browser Example</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: white;
+    }
+
+    .low-contrast {
+      color: #777;
+      background: #999;
+      padding: 10px;
+      margin: 10px 0;
+    }
+
+    .good-contrast {
+      color: #000;
+      background: #fff;
+      padding: 10px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+    }
+
+    .nested-example {
+      background: #f0f0f0;
+      padding: 20px;
+    }
+
+    .nested-example .inner {
+      background: rgba(255, 255, 255, 0.5);
+      padding: 15px;
+    }
+
+    .nested-example .inner p {
+      color: #888;
+    }
+
+    #results {
+      margin-top: 20px;
+      padding: 20px;
+      background: #f9f9f9;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+
+    .violation {
+      outline: 3px solid red !important;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+  <h1>wcager Browser Example</h1>
+
+  <p class="good-contrast">
+    This text has good contrast (black on white).
+  </p>
+
+  <p class="low-contrast">
+    This text has low contrast and should be flagged.
+  </p>
+
+  <div class="nested-example">
+    <div class="inner">
+      <p>This text is nested in multiple semi-transparent layers.</p>
+    </div>
+  </div>
+
+  <button onclick="runAudit()" style="padding: 10px 20px; font-size: 16px; cursor: pointer;">
+    Run Contrast Audit
+  </button>
+
+  <div id="results"></div>
+
+  <!-- Include wcager library -->
+  <script src="../dist/index.js"></script>
+
+  <script>
+    async function runAudit() {
+      const resultsDiv = document.getElementById('results');
+      resultsDiv.innerHTML = '<p>Running audit...</p>';
+
+      try {
+        // Assuming wcager exports are available globally or via module
+        // For this example, we'll use UMD build approach
+        const { checkContrast } = window.wcager || {};
+
+        if (!checkContrast) {
+          resultsDiv.innerHTML = '<p style="color: red;">Error: wcager not loaded. Build the library first with: npm run build</p>';
+          return;
+        }
+
+        const result = await checkContrast({
+          wcagConfig: { level: 'AA' },
+          highlightViolations: true
+        });
+
+        let html = `
+          <h2>Audit Results</h2>
+          <p><strong>Total elements analyzed:</strong> ${result.totalElements}</p>
+          <p><strong>Violations found:</strong> ${result.violations.length}</p>
+        `;
+
+        if (result.violations.length > 0) {
+          html += '<h3>Violations:</h3><ul>';
+          result.violations.forEach((v, i) => {
+            html += `
+              <li>
+                <strong>${i + 1}. ${v.selector}</strong><br>
+                Text: "${v.textContent}"<br>
+                Contrast: ${v.contrastRatio.toFixed(2)}:1 (Required: ${v.requiredRatio}:1)<br>
+                Type: ${v.isLargeText ? 'Large text' : 'Normal text'}<br>
+                <small>
+                  Foreground: rgba(${v.foregroundColor.r}, ${v.foregroundColor.g}, ${v.foregroundColor.b}, ${v.foregroundColor.a})<br>
+                  Background: rgba(${v.backgroundColor.r}, ${v.backgroundColor.g}, ${v.backgroundColor.b}, ${v.backgroundColor.a})
+                </small>
+              </li>
+            `;
+          });
+          html += '</ul>';
+        } else {
+          html += '<p style="color: green; font-weight: bold;">✅ No violations found!</p>';
+        }
+
+        resultsDiv.innerHTML = html;
+
+        // Also log to console
+        console.log('Contrast audit result:', result);
+      } catch (error) {
+        resultsDiv.innerHTML = `<p style="color: red;">Error: ${error.message}</p>`;
+        console.error('Audit error:', error);
+      }
+    }
+  </script>
+</body>
+</html>
